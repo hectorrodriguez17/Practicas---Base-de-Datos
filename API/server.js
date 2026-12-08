@@ -1,4 +1,3 @@
-
 const express = require('express');
 const pool = require('./conexion');
 
@@ -13,9 +12,11 @@ app.get('/api', (req, res) => {
         mensaje: 'Mi API funciona correctamente'
     });
 });
+
 app.get('/api/hola', (req, res) => {
     res.send('La nueva ruta funciona');
 });
+
 
 // Endpoint 2: comprobar conexion con PostgreSQL
 app.get('/api/prueba-db', async (req, res) => {
@@ -36,13 +37,15 @@ app.get('/api/prueba-db', async (req, res) => {
     }
 });
 
+
+// Endpoint 3: registrar solicitud, seguro y pago
 app.post('/api/solicitudes/completa', async (req, res) => {
 
-    let client;
+    let cliente;
 
     try {
 
-        client = await pool.connect();
+        cliente = await pool.connect();
 
         const {
             tiempo_alquiler,
@@ -61,10 +64,10 @@ app.post('/api/solicitudes/completa', async (req, res) => {
             fecha_pago
         } = req.body;
 
-        await client.query('BEGIN');
+        await cliente.query('BEGIN');
 
         // 1. Registrar solicitud
-        const resultadoSolicitud = await client.query(
+        const resultadoSolicitud = await cliente.query(
             `INSERT INTO solicitud (
                 solicitud_id,
                 tiempo_alquiler,
@@ -98,7 +101,7 @@ app.post('/api/solicitudes/completa', async (req, res) => {
         const idSolicitud = resultadoSolicitud.rows[0].solicitud_id;
 
         // 2. Registrar seguro
-        await client.query(
+        await cliente.query(
             `INSERT INTO solicitud_seguro (
                 solicitud_id,
                 seguro_id,
@@ -109,7 +112,7 @@ app.post('/api/solicitudes/completa', async (req, res) => {
         );
 
         // 3. Registrar pago
-        const resultadoPago = await client.query(
+        const resultadoPago = await cliente.query(
             `INSERT INTO pago (
                 pago_id,
                 solicitud_id,
@@ -134,7 +137,7 @@ app.post('/api/solicitudes/completa', async (req, res) => {
 
         const idPago = resultadoPago.rows[0].pago_id;
 
-        await client.query('COMMIT');
+        await cliente.query('COMMIT');
 
         res.status(201).json({
             mensaje: 'Registro completo exitoso',
@@ -144,8 +147,8 @@ app.post('/api/solicitudes/completa', async (req, res) => {
 
     } catch (error) {
 
-        if (client) {
-            await client.query('ROLLBACK').catch(() => {});
+        if (cliente) {
+            await cliente.query('ROLLBACK').catch(() => {});
         }
 
         console.error(error);
@@ -157,14 +160,16 @@ app.post('/api/solicitudes/completa', async (req, res) => {
 
     } finally {
 
-        if (client) {
-            client.release();
+        if (cliente) {
+            cliente.release();
         }
 
     }
 
 });
 
+
+// Endpoint 4: reporte de vendedores
 app.get('/api/reportes/vendedores', async (req, res) => {
 
     try {
@@ -184,10 +189,43 @@ app.get('/api/reportes/vendedores', async (req, res) => {
             ORDER BY total_generado DESC
         `);
 
-        // Encabezados del archivo CSV
+        res.json(resultado.rows);
+
+    } catch (error) {
+
+        console.error(error);
+
+        res.status(500).json({
+            mensaje: 'Error al generar el reporte'
+        });
+
+    }
+
+});
+
+
+// Endpoint 5: exportar reporte de vendedores a CSV
+app.get('/api/reportes/vendedores/csv', async (req, res) => {
+
+    try {
+
+        const resultado = await pool.query(`
+            SELECT
+                v.dni,
+                v.nombre,
+                v.apellido,
+                COUNT(s.solicitud_id) AS cantidad_solicitudes,
+                SUM(s.precio_total) AS total_generado
+            FROM vendedor v
+            INNER JOIN solicitud s
+                ON v.dni = s.vendedor_dni
+            GROUP BY v.dni, v.nombre, v.apellido
+            HAVING COUNT(s.solicitud_id) > 1
+            ORDER BY total_generado DESC
+        `);
+
         let csv = 'DNI,Nombre,Apellido,Cantidad de solicitudes,Total generado\n';
 
-        // Convertir cada registro en una fila CSV
         resultado.rows.forEach(fila => {
 
             const escapar = (valor) => {
@@ -218,14 +256,13 @@ app.get('/api/reportes/vendedores', async (req, res) => {
 
         });
 
-        // Enviar el archivo CSV
         res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+
         res.setHeader(
             'Content-Disposition',
             'attachment; filename="reporte_vendedores.csv"'
         );
 
-        // BOM para facilitar la lectura de tildes en Excel
         res.send('\uFEFF' + csv);
 
     } catch (error) {
@@ -239,6 +276,7 @@ app.get('/api/reportes/vendedores', async (req, res) => {
     }
 
 });
+
 
 // Iniciar servidor
 app.listen(3000, () => {
