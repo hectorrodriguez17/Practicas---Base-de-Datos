@@ -6,9 +6,6 @@ const app = express();
 
 app.use(express.json());
 
-app.get('/api/hola', (req, res) => {
-    res.send('Hola, mi API funciona correctamente');
-});
 
 // Endpoint 1: comprobar que funciona la API
 app.get('/api', (req, res) => {
@@ -163,6 +160,81 @@ app.post('/api/solicitudes/completa', async (req, res) => {
         if (client) {
             client.release();
         }
+
+    }
+
+});
+
+app.get('/api/reportes/vendedores', async (req, res) => {
+
+    try {
+
+        const resultado = await pool.query(`
+            SELECT
+                v.dni,
+                v.nombre,
+                v.apellido,
+                COUNT(s.solicitud_id) AS cantidad_solicitudes,
+                SUM(s.precio_total) AS total_generado
+            FROM vendedor v
+            INNER JOIN solicitud s
+                ON v.dni = s.vendedor_dni
+            GROUP BY v.dni, v.nombre, v.apellido
+            HAVING COUNT(s.solicitud_id) > 1
+            ORDER BY total_generado DESC
+        `);
+
+        // Encabezados del archivo CSV
+        let csv = 'DNI,Nombre,Apellido,Cantidad de solicitudes,Total generado\n';
+
+        // Convertir cada registro en una fila CSV
+        resultado.rows.forEach(fila => {
+
+            const escapar = (valor) => {
+                if (valor === null || valor === undefined) {
+                    return '';
+                }
+
+                if (typeof valor === 'number') {
+                    return valor;
+                }
+
+                let texto = String(valor);
+
+                if (/^[=+\-@]/.test(texto)) {
+                    texto = "'" + texto;
+                }
+
+                return '"' + texto.replace(/"/g, '""') + '"';
+            };
+
+            csv += [
+                escapar(fila.dni),
+                escapar(fila.nombre),
+                escapar(fila.apellido),
+                escapar(Number(fila.cantidad_solicitudes)),
+                escapar(Number(fila.total_generado))
+            ].join(',') + '\n';
+
+        });
+
+        // Enviar el archivo CSV
+        res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+        res.setHeader(
+            'Content-Disposition',
+            'attachment; filename="reporte_vendedores.csv"'
+        );
+
+        // BOM para facilitar la lectura de tildes en Excel
+        res.send('\uFEFF' + csv);
+
+    } catch (error) {
+
+        console.error(error);
+
+        res.status(500).json({
+            mensaje: 'Error al generar el reporte CSV'
+        });
 
     }
 
