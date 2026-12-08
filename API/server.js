@@ -4,6 +4,7 @@ const pool = require('./conexion');
 const app = express();
 
 app.use(express.json());
+
 // Endpoint 3: registrar solicitud, seguro y pago
 app.post('/api/solicitudes/completa', async (req, res) => {
     let cliente;
@@ -25,7 +26,9 @@ app.post('/api/solicitudes/completa', async (req, res) => {
             metodo_pago,
             fecha_pago
         } = req.body;
+
         await cliente.query('BEGIN');
+
         // 1. Registrar solicitud
         const resultadoSolicitud = await cliente.query(
             `INSERT INTO solicitud (
@@ -127,6 +130,119 @@ app.post('/api/solicitudes/completa', async (req, res) => {
     }
 
 });
+
+
+app.put('/api/solicitudes/:id', async (req, res) => {
+
+    const { id } = req.params;
+    const { estado, precio_total } = req.body;
+
+    try {
+
+        const resultado = await pool.query(`
+            UPDATE solicitud
+            SET estado = $1,
+                precio_total = $2
+            WHERE solicitud_id = $3
+            RETURNING *
+        `, [estado, precio_total, id]);
+
+        if (resultado.rowCount === 0) {
+            return res.status(404).json({
+                mensaje: 'Solicitud no encontrada'
+            });
+        }
+
+        res.json({
+            mensaje: 'Solicitud actualizada correctamente',
+            solicitud: resultado.rows[0]
+        });
+
+    } catch (error) {
+
+        console.error(error);
+
+        res.status(500).json({
+            mensaje: 'Error al actualizar solicitud',
+            error: error.message
+        });
+
+    }
+
+});
+
+app.delete('/api/solicitudes/:id', async (req, res) => {
+
+    const { id } = req.params;
+    let cliente;
+
+    try {
+
+        cliente = await pool.connect();
+
+        await cliente.query('BEGIN');
+
+        // 1. Eliminar seguro relacionado
+        await cliente.query(
+            `DELETE FROM solicitud_seguro
+             WHERE solicitud_id = $1`,
+            [id]
+        );
+
+        // 2. Eliminar pago relacionado
+        await cliente.query(
+            `DELETE FROM pago
+             WHERE solicitud_id = $1`,
+            [id]
+        );
+
+        // 3. Eliminar solicitud
+        const resultado = await cliente.query(
+            `DELETE FROM solicitud
+             WHERE solicitud_id = $1
+             RETURNING *`,
+            [id]
+        );
+
+        if (resultado.rowCount === 0) {
+
+            await cliente.query('ROLLBACK');
+
+            return res.status(404).json({
+                mensaje: 'Solicitud no encontrada'
+            });
+
+        }
+
+        await cliente.query('COMMIT');
+
+        res.json({
+            mensaje: 'Solicitud y registros relacionados eliminados correctamente'
+        });
+
+    } catch (error) {
+
+        if (cliente) {
+            await cliente.query('ROLLBACK').catch(() => {});
+        }
+
+        console.error(error);
+
+        res.status(500).json({
+            mensaje: 'Error al eliminar solicitud',
+            error: error.message
+        });
+
+    } finally {
+
+        if (cliente) {
+            cliente.release();
+        }
+
+    }
+
+});
+
 
 
 // Endpoint 4: reporte de vendedores
