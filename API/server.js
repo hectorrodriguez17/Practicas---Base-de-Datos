@@ -4,49 +4,11 @@ const pool = require('./conexion');
 const app = express();
 
 app.use(express.json());
-
-
-// Endpoint 1: comprobar que funciona la API
-app.get('/api', (req, res) => {
-    res.json({
-        mensaje: 'Mi API funciona correctamente'
-    });
-});
-
-app.get('/api/hola', (req, res) => {
-    res.send('La nueva ruta funciona');
-});
-
-
-// Endpoint 2: comprobar conexion con PostgreSQL
-app.get('/api/prueba-db', async (req, res) => {
-    try {
-        const resultado = await pool.query('SELECT NOW()');
-
-        res.json({
-            mensaje: 'Conexion con PostgreSQL exitosa',
-            fecha: resultado.rows[0].now
-        });
-
-    } catch (error) {
-        console.error(error);
-
-        res.status(500).json({
-            mensaje: 'Error de conexion con PostgreSQL'
-        });
-    }
-});
-
-
 // Endpoint 3: registrar solicitud, seguro y pago
 app.post('/api/solicitudes/completa', async (req, res) => {
-
     let cliente;
-
     try {
-
         cliente = await pool.connect();
-
         const {
             tiempo_alquiler,
             precio_total,
@@ -63,9 +25,7 @@ app.post('/api/solicitudes/completa', async (req, res) => {
             metodo_pago,
             fecha_pago
         } = req.body;
-
         await cliente.query('BEGIN');
-
         // 1. Registrar solicitud
         const resultadoSolicitud = await cliente.query(
             `INSERT INTO solicitud (
