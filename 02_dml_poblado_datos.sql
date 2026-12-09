@@ -27,6 +27,65 @@ UPDATE sucursal
 SET direccion = 'Av. Dolores 415'
 WHERE sucursal_id = 5;
 
+
+INSERT INTO categoria (categoria_id, nombre, descripcion, tarifa_diaria) VALUES
+(1, 'Economico', 'Auto compacto ideal para ciudad', 80.00),
+(2, 'Sedan', 'Auto confortable para viajes y familia', 120.00),
+(3, 'SUV', 'Camioneta amplia todo terreno', 180.00),
+(4, 'Pickup', 'Camioneta 4x4 para carga y trabajo pesado', 210.00),
+(5, 'Lujo', 'Vehiculo ejecutivo de alta gama', 300.00)
+ON CONFLICT (categoria_id) DO NOTHING;
+
+UPDATE categoria
+SET tarifa_diaria = 85.00 
+WHERE categoria_id = 1;
+
+UPDATE categoria
+SET descripcion = 'Sedan ejecutivo y familiar'
+WHERE categoria_id = 2;
+
+UPDATE categoria
+SET tarifa_diaria = 190.00
+WHERE categoria_id = 3;
+
+UPDATE categoria
+SET nombre = 'Pickup 4x4'
+WHERE categoria_id = 4;
+
+UPDATE categoria
+SET tarifa_diaria = 320.00
+WHERE categoria_id = 5;
+
+-- SEGURO (requerida para solicitud_seguro y el POST de la API)
+INSERT INTO seguro (seguro_id, nombre, cobertura, costo_diario) VALUES
+(1, 'Cobertura Total', 'Todo riesgo contra choques, robo y danos a terceros', 25.00),
+(2, 'Terceros Basico', 'Responsabilidad civil frente a terceros', 12.00),
+(3, 'Proteccion Vidrios y Llantas', 'Cobertura especifica de neumaticos y lunas', 8.00),
+(4, 'Asistencia Vial 24/7', 'Grua, auxilio mecanico y cerrajeria', 10.00),
+(5, 'Seguro Premium VIP', 'Cobertura total sin deducible + auto reemplazo', 40.00)
+ON CONFLICT (seguro_id) DO NOTHING;
+
+UPDATE seguro
+SET costo_diario = 28.00
+WHERE seguro_id = 1;
+
+UPDATE seguro
+SET nombre = 'Responsabilidad Civil' 
+WHERE seguro_id = 2;
+
+UPDATE seguro
+SET costo_diario = 9.00
+WHERE seguro_id = 3;
+
+UPDATE seguro
+SET cobertura = 'Grua ilimitada y auxilio mecanico nacional'
+WHERE seguro_id = 4;
+
+UPDATE seguro
+SET costo_diario = 45.00 
+WHERE seguro_id = 5;
+
+
 INSERT INTO cliente (dni, nombre, apellido, telefono, correo, licencia, direccion, fecha_registro) -- Insert para la tabla cliente respetando los datos solicitados en la tabla
 VALUES
 ('59945620', 'Tulio', 'Perez', '991234567', 'tulio@gmail.com', 'LIC001', 'Arequipa', '2025-01-15'),
@@ -34,7 +93,6 @@ VALUES
 ('49975626', 'Sergio', 'Lopez', '976543210', 'sergio@gmail.com', 'LIC003', 'Paucarpata', '2025-03-01'),
 ('74145223', 'Pablo', 'Torres', '965432109', 'pablo@gmail.com', 'LIC007', 'Hunter', '2025-04-12'),
 ('90441524', 'Juan', 'Flores', '954321098', 'juan@gmail.com', 'LIC020', 'Arequipa', '2025-05-20');
-
 -- Updates de los datos ya existentes en la tabla cliente usando Where y usando distintos valores para poder actualizar los datos donde se desea (como dni, nombre, licencia, etc)
 UPDATE cliente
 SET direccion = 'Miraflores'
