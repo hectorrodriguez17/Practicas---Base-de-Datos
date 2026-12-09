@@ -9,6 +9,3 @@ INCREMENT BY 1;
 CREATE SEQUENCE pago_seq
   START WITH 6
   INCREMENT BY 1;
-  
-INSERT INTO vendedor(bono, nombre)
-VALUES(NEXTVAL(bono c, 'Elena');
