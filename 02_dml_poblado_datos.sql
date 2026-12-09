@@ -28,13 +28,13 @@ SET direccion = 'Av. Dolores 415'
 WHERE sucursal_id = 5;
 
 
-INSERT INTO categoria (categoria_id, nombre, descripcion, tarifa_diaria) VALUES
+INSERT INTO categoria (categoria_id, nombre, descripcion, tarifa_diaria)
+VALUES
 (1, 'Economico', 'Auto compacto ideal para ciudad', 80.00),
 (2, 'Sedan', 'Auto confortable para viajes y familia', 120.00),
 (3, 'SUV', 'Camioneta amplia todo terreno', 180.00),
 (4, 'Pickup', 'Camioneta 4x4 para carga y trabajo pesado', 210.00),
-(5, 'Lujo', 'Vehiculo ejecutivo de alta gama', 300.00)
-ON CONFLICT (categoria_id) DO NOTHING;
+(5, 'Lujo', 'Vehiculo ejecutivo de alta gama', 300.00);
 
 UPDATE categoria
 SET tarifa_diaria = 85.00 
@@ -57,13 +57,13 @@ SET tarifa_diaria = 320.00
 WHERE categoria_id = 5;
 
 -- SEGURO (requerida para solicitud_seguro y el POST de la API)
-INSERT INTO seguro (seguro_id, nombre, cobertura, costo_diario) VALUES
+INSERT INTO seguro (seguro_id, nombre, cobertura, costo_diario) 
+VALUES
 (1, 'Cobertura Total', 'Todo riesgo contra choques, robo y danos a terceros', 25.00),
 (2, 'Terceros Basico', 'Responsabilidad civil frente a terceros', 12.00),
 (3, 'Proteccion Vidrios y Llantas', 'Cobertura especifica de neumaticos y lunas', 8.00),
 (4, 'Asistencia Vial 24/7', 'Grua, auxilio mecanico y cerrajeria', 10.00),
-(5, 'Seguro Premium VIP', 'Cobertura total sin deducible + auto reemplazo', 40.00)
-ON CONFLICT (seguro_id) DO NOTHING;
+(5, 'Seguro Premium VIP', 'Cobertura total sin deducible + auto reemplazo', 40.00);
 
 UPDATE seguro
 SET costo_diario = 28.00
@@ -93,6 +93,7 @@ VALUES
 ('49975626', 'Sergio', 'Lopez', '976543210', 'sergio@gmail.com', 'LIC003', 'Paucarpata', '2025-03-01'),
 ('74145223', 'Pablo', 'Torres', '965432109', 'pablo@gmail.com', 'LIC007', 'Hunter', '2025-04-12'),
 ('90441524', 'Juan', 'Flores', '954321098', 'juan@gmail.com', 'LIC020', 'Arequipa', '2025-05-20');
+
 -- Updates de los datos ya existentes en la tabla cliente usando Where y usando distintos valores para poder actualizar los datos donde se desea (como dni, nombre, licencia, etc)
 UPDATE cliente
 SET direccion = 'Miraflores'
@@ -205,8 +206,7 @@ VALUES
 (2, 2, 300.00, 'yape', 'confirmado', '2025-04-04'),
 (3, 3, 560.00, 'transferencia', 'confirmado', '2025-05-05'),
 (4, 4, 180.00, 'efectivo', 'pendiente', '2025-06-06'),
-(5, 5, 700.00, 'tarjeta', 'confirmado', '2025-07-07')
-ON CONFLICT (pago_id) DO NOTHING;
+(5, 5, 700.00, 'tarjeta', 'confirmado', '2025-07-07');
 
 
 INSERT INTO mantenimiento (mantenimiento_id, placa, tipo, descripcion, costo, fecha_inicio, fecha_fin)
@@ -215,8 +215,7 @@ VALUES
 (2, 'ABC123', 'Preventivo', 'Alineacion y balanceo', 120.00, '2025-03-12', '2025-03-12'),
 (3, 'GHI789', 'Correctivo', 'Pulido de parachoques trasero', 180.00, '2025-05-11', '2025-05-13'),
 (4, 'JKL321', 'Preventivo', 'Revision de frenos', 150.00, '2025-05-20', '2025-05-20'),
-(5, 'MNO654', 'Preventivo', 'Mantenimiento de los 5000 km', 320.00, '2025-07-12', '2025-07-13')
-ON CONFLICT (mantenimiento_id) DO NOTHING;
+(5, 'MNO654', 'Preventivo', 'Mantenimiento de los 5000 km', 320.00, '2025-07-12', '2025-07-13');
 
 
 INSERT INTO incidente (incidente_id, registro_id, tipo, descripcion, monto_penalidad, fecha_incidente, estado)
@@ -225,5 +224,4 @@ VALUES
 (2, 1, 'Retraso', 'Devolucion con 2 horas de demora', 40.00, '2025-03-10', 'cobrado'),
 (3, 2, 'Limpieza', 'Limpieza profunda de tapiz', 60.00, '2025-04-10', 'pendiente'),
 (4, 5, 'Multa', 'Papeleta por estacionamiento indebido', 120.00, '2025-07-11', 'cobrado'),
-(5, 3, 'Accesorio', 'Reposicion de antena extraviada', 35.00, '2025-05-10', 'cobrado')
-ON CONFLICT (incidente_id) DO NOTHING;
+(5, 3, 'Accesorio', 'Reposicion de antena extraviada', 35.00, '2025-05-10', 'cobrado');
