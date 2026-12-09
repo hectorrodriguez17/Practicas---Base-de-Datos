@@ -4,6 +4,24 @@ const pool = require('./conexion');
 const app = express();
 
 app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+
+app.get('/api/probar-conexion', async (req, res) => {
+    try {
+        const resultado = await pool.query(`
+            SELECT
+                current_database() AS base,
+                current_schema() AS esquema,
+                to_regclass('public.solicitud_seq') AS solicitud,
+                to_regclass('public.pago_seq') AS pago
+        `);
+
+        res.json(resultado.rows[0]);
+
+    } catch (error) {
+        res.status(500).json({ error: error.message });
+    }
+});
 
 // Endpoint 3: registrar solicitud, seguro y pago
 app.post('/api/solicitudes/completa', async (req, res) => {
@@ -29,6 +47,24 @@ app.post('/api/solicitudes/completa', async (req, res) => {
 
         await cliente.query('BEGIN');
 
+        // Verificar que el vehículo esté disponible
+const vehiculo = await cliente.query(
+    `SELECT estado
+     FROM carro
+     WHERE placa = $1
+     FOR UPDATE`,
+    [placa]
+);
+
+if (vehiculo.rowCount === 0) {
+    throw new Error('Vehículo no encontrado');
+}
+
+if (vehiculo.rows[0].estado !== 'disponible') {
+    throw new Error('El vehículo no está disponible');
+}
+
+
         // 1. Registrar solicitud
         const resultadoSolicitud = await cliente.query(
             `INSERT INTO solicitud (
@@ -44,7 +80,7 @@ app.post('/api/solicitudes/completa', async (req, res) => {
                 vendedor_dni
             )
             VALUES (
-                NEXTVAL('solicitud_seq'),
+                NEXTVAL('public.solicitud_seq'),
                 $1,$2,$3,$4,$5,$6,$7,$8,$9
             )
             RETURNING solicitud_id`,
@@ -85,7 +121,7 @@ app.post('/api/solicitudes/completa', async (req, res) => {
                 fecha_pago
             )
             VALUES (
-                NEXTVAL('pago_seq'),
+                NEXTVAL('public.pago_seq'),
                 $1,$2,$3,$4,$5
             )
             RETURNING pago_id`,
@@ -100,7 +136,20 @@ app.post('/api/solicitudes/completa', async (req, res) => {
 
         const idPago = resultadoPago.rows[0].pago_id;
 
-        await cliente.query('COMMIT');
+       
+
+        const resultadoCarro = await cliente.query(
+    `UPDATE carro
+     SET estado = 'alquilado'
+     WHERE placa = $1
+     RETURNING placa, estado`,
+    [placa]
+);
+
+console.log('Placa recibida:', placa);
+console.log('Vehículo actualizado:', resultadoCarro.rows);
+
+ await cliente.query('COMMIT');
 
         res.status(201).json({
             mensaje: 'Registro completo exitoso',
@@ -129,6 +178,57 @@ app.post('/api/solicitudes/completa', async (req, res) => {
 
     }
 
+});
+
+app.get('/api/solicitudes', async (req, res) => {
+    try {
+        const resultado = await pool.query(`
+            SELECT
+                s.solicitud_id,
+                s.tiempo_alquiler,
+                s.precio_total,
+                s.estado,
+                s.fecha_solicitud,
+                s.fecha_inicio,
+                s.fecha_fin,
+                s.cliente_dni,
+                s.placa,
+                s.vendedor_dni,
+
+                se.seguro_id,
+                se.nombre AS nombre_seguro,
+                ss.subtotal,
+
+                p.pago_id,
+                p.monto,
+                p.metodo_pago,
+                p.estado AS estado_pago,
+                p.fecha_pago
+
+            FROM solicitud s
+
+            LEFT JOIN solicitud_seguro ss
+                ON s.solicitud_id = ss.solicitud_id
+
+            LEFT JOIN seguro se
+                ON ss.seguro_id = se.seguro_id
+
+            LEFT JOIN pago p
+                ON s.solicitud_id = p.solicitud_id
+
+            ORDER BY s.solicitud_id
+        `);
+
+        res.json(resultado.rows);
+
+    } catch (error) {
+        console.error(error);
+
+        res.status(500).json({
+            mensaje: 'Error al listar solicitudes',
+            error: error.message
+        });
+    }
 });
 
 
