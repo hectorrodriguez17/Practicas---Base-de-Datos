@@ -28,13 +28,13 @@ SET direccion = 'Av. Dolores 415'
 WHERE sucursal_id = 5;
 
 
-INSERT INTO categoria (categoria_id, nombre, descripcion, tarifa_diaria)
+INSERT INTO categoria (categoria_id, nombre, tarifa_diaria, descripcion, )
 VALUES
-(1, 'Economico', 'Auto compacto ideal para ciudad', 80.00),
-(2, 'Sedan', 'Auto confortable para viajes y familia', 120.00),
-(3, 'SUV', 'Camioneta amplia todo terreno', 180.00),
-(4, 'Pickup', 'Camioneta 4x4 para carga y trabajo pesado', 210.00),
-(5, 'Lujo', 'Vehiculo ejecutivo de alta gama', 300.00);
+(1, 'Economico', '80.00','Auto compacto ideal para ciudad' ),
+(2, 'Sedan', '120.00', 'Auto confortable para viajes y familia'),
+(3, 'SUV', '180.00','Camioneta amplia todo terreno'),
+(4, 'Pickup', '210.00', 'Camioneta 4x4 para carga y trabajo pesado' ),
+(5, 'Lujo', '300.00','Vehiculo ejecutivo de alta gama');
 
 UPDATE categoria
 SET tarifa_diaria = 85.00 
