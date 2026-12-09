@@ -348,7 +348,7 @@ app.get('/api/reportes/vendedores', async (req, res) => {
             INNER JOIN solicitud s ON v.dni = s.vendedor_dni
             INNER JOIN pago p ON s.solicitud_id = p.solicitud_id
             GROUP BY v.dni, v.nombre, v.apellido
-            HAVING COUNT(s.solicitud_id) > 1
+            HAVING COUNT(DISTINCT s.solicitud_id) > 1
             ORDER BY total_generado DESC
         `);
         res.json(resultado.rows);
