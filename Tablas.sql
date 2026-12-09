@@ -184,7 +184,10 @@ CREATE TABLE incidente (
     CONSTRAINT ck_incidente_penalidad CHECK (monto_penalidad >= 0)
 );
 
+-- ============================================================================
+-- ÍNDICES B-TREE PARA OPTIMIZACIÓN DE CONSULTAS Y JOINS
+-- ============================================================================
 CREATE INDEX idx_solicitud_vendedor_estado ON solicitud (vendedor_dni, estado);
 CREATE INDEX idx_solicitud_cliente_dni ON solicitud (cliente_dni);
 CREATE INDEX idx_solicitud_placa ON solicitud (placa);
-CREATE INDEX idx_pago_solicitud_id On pago (solicitud_id);
+CREATE INDEX idx_pago_solicitud_id ON pago (solicitud_id);
