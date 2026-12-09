@@ -198,3 +198,32 @@ WHERE solicitud_id = 4;
 UPDATE solicitud
 SET estado = 'completada'
 WHERE solicitud_id = 5;
+
+INSERT INTO pago (pago_id, solicitud_id, monto, metodo_pago, estado, fecha_pago)
+VALUES
+(1, 1, 350.00, 'tarjeta', 'confirmado', '2025-03-05'),
+(2, 2, 300.00, 'yape', 'confirmado', '2025-04-04'),
+(3, 3, 560.00, 'transferencia', 'confirmado', '2025-05-05'),
+(4, 4, 180.00, 'efectivo', 'pendiente', '2025-06-06'),
+(5, 5, 700.00, 'tarjeta', 'confirmado', '2025-07-07')
+ON CONFLICT (pago_id) DO NOTHING;
+
+
+INSERT INTO mantenimiento (mantenimiento_id, placa, tipo, descripcion, costo, fecha_inicio, fecha_fin)
+VALUES
+(1, 'DEF456', 'Preventivo', 'Cambio de aceite y filtros 28000 km', 250.00, '2025-04-11', '2025-04-12'),
+(2, 'ABC123', 'Preventivo', 'Alineacion y balanceo', 120.00, '2025-03-12', '2025-03-12'),
+(3, 'GHI789', 'Correctivo', 'Pulido de parachoques trasero', 180.00, '2025-05-11', '2025-05-13'),
+(4, 'JKL321', 'Preventivo', 'Revision de frenos', 150.00, '2025-05-20', '2025-05-20'),
+(5, 'MNO654', 'Preventivo', 'Mantenimiento de los 5000 km', 320.00, '2025-07-12', '2025-07-13')
+ON CONFLICT (mantenimiento_id) DO NOTHING;
+
+
+INSERT INTO incidente (incidente_id, registro_id, tipo, descripcion, monto_penalidad, fecha_incidente, estado)
+VALUES
+(1, 3, 'Dano menor', 'Rayon en parachoques trasero derecho', 150.00, '2025-05-10', 'cobrado'),
+(2, 1, 'Retraso', 'Devolucion con 2 horas de demora', 40.00, '2025-03-10', 'cobrado'),
+(3, 2, 'Limpieza', 'Limpieza profunda de tapiz', 60.00, '2025-04-10', 'pendiente'),
+(4, 5, 'Multa', 'Papeleta por estacionamiento indebido', 120.00, '2025-07-11', 'cobrado'),
+(5, 3, 'Accesorio', 'Reposicion de antena extraviada', 35.00, '2025-05-10', 'cobrado')
+ON CONFLICT (incidente_id) DO NOTHING;
