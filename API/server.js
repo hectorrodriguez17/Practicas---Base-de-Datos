@@ -1,9 +1,12 @@
-const express = require('express');
-const swaggerUi = require('swagger-ui-express');
-const pool = require('./conexion');
+// ============================================================================
+// SERVER.JS: Servidor API REST (Node.js + Express + PostgreSQL + Swagger UI)
+// ============================================================================
+const express = require('express');               // Framework web para crear las rutas y endpoints HTTP (GET, POST, PUT, DELETE)
+const swaggerUi = require('swagger-ui-express');  // Genera la interfaz visual interactiva en /docs para probar la API en vivo
+const pool = require('./conexion');               // Pool de conexiones activas hacia nuestra base de datos PostgreSQL
 
 const app = express();
-app.use(express.json());
+app.use(express.json()); // Middleware que permite leer los datos enviados en formato JSON (req.body)
 
 // ============================================================================
 // DOCUMENTACIÓN INTERACTIVA SWAGGER UI (http://localhost:3000/docs)
@@ -109,7 +112,8 @@ const swaggerDocument = {
 app.use('/docs', swaggerUi.serve, swaggerUi.setup(swaggerDocument));
 
 // ============================================================================
-// ENDPOINT 1 (GET): Listar solicitudes
+// ENDPOINT 1 (GET) | BLOQUE 1: Lista todas las solicitudes uniendo 4 tablas
+// (solicitud, cliente, carro y vendedor) para verificar el registro creado/editado
 // ============================================================================
 app.get('/api/solicitudes', async (req, res) => {
     try {
@@ -139,7 +143,8 @@ app.get('/api/solicitudes', async (req, res) => {
 });
 
 // ============================================================================
-// ENDPOINT 2 (GET NoSQL - JSONB): Consultar expedientes embebidos
+// ENDPOINT 2 (GET NoSQL) | BLOQUE 3: Consulta expedientes embebidos en JSONB
+// Filtra por sucursal/categoría con el operador @> usando el índice GIN
 // ============================================================================
 app.get('/api/solicitudes/doc', async (req, res) => {
     const { sucursal, categoria } = req.query;
@@ -174,7 +179,8 @@ app.get('/api/solicitudes/doc', async (req, res) => {
 });
 
 // ============================================================================
-// ENDPOINT 3 (POST Transaccional ACID): Registrar solicitud + seguro + pago
+// ENDPOINT 3 (POST ACID) | BLOQUE 1: Inserta solicitud + seguro + pago en una
+// sola transacción (BEGIN/COMMIT). Si falla un CHECK/UNIQUE, ejecuta ROLLBACK
 // ============================================================================
 app.post('/api/solicitudes/completa', async (req, res) => {
     let cliente;
@@ -197,7 +203,7 @@ app.post('/api/solicitudes/completa', async (req, res) => {
             fecha_pago
         } = req.body;
 
-        await cliente.query('BEGIN');
+        await cliente.query('BEGIN'); // Inicia la transacción atómica
 
         const resultadoSolicitud = await cliente.query(
             `INSERT INTO solicitud (
@@ -227,7 +233,7 @@ app.post('/api/solicitudes/completa', async (req, res) => {
 
         const idPago = resultadoPago.rows[0].pago_id;
 
-        await cliente.query('COMMIT');
+        await cliente.query('COMMIT'); // Confirma los 3 INSERT si todo cumplió las restricciones
 
         res.status(201).json({
             mensaje: 'Registro completo exitoso',
@@ -237,7 +243,7 @@ app.post('/api/solicitudes/completa', async (req, res) => {
 
     } catch (error) {
         if (cliente) {
-            await cliente.query('ROLLBACK').catch(() => {});
+            await cliente.query('ROLLBACK').catch(() => {}); // Revierte todo si hubo error de CHECK/FK
         }
         console.error(error);
         res.status(500).json({
@@ -246,13 +252,13 @@ app.post('/api/solicitudes/completa', async (req, res) => {
         });
     } finally {
         if (cliente) {
-            cliente.release();
+            cliente.release(); // Libera la conexión al pool
         }
     }
 });
 
 // ============================================================================
-// ENDPOINT 4 (PUT): Actualizar estado y precio_total
+// ENDPOINT 4 (PUT) | BLOQUE 1: Actualiza estado y precio_total por ID
 // ============================================================================
 app.put('/api/solicitudes/:id', async (req, res) => {
     const { id } = req.params;
@@ -281,7 +287,8 @@ app.put('/api/solicitudes/:id', async (req, res) => {
 });
 
 // ============================================================================
-// ENDPOINT 5 (DELETE Transaccional): Eliminar solicitud y dependencias
+// ENDPOINT 5 (DELETE ACID) | BLOQUE 1: Elimina dependencias en cascada ordenada
+// (incidente, registro, solicitud_seguro, pago) y luego borra la solicitud
 // ============================================================================
 app.delete('/api/solicitudes/:id', async (req, res) => {
     const { id } = req.params;
@@ -327,7 +334,8 @@ app.delete('/api/solicitudes/:id', async (req, res) => {
 });
 
 // ============================================================================
-// ENDPOINT 6 (GET Reporte): Desempeño de vendedores (JOIN de 3 tablas + GROUP BY + HAVING)
+// ENDPOINT 6 (GET Reporte JSON) | BLOQUE 2: Ranking de vendedores usando JOIN
+// de 3 tablas (vendedor + solicitud + pago), GROUP BY y HAVING COUNT > 1
 // ============================================================================
 app.get('/api/reportes/vendedores', async (req, res) => {
     try {
@@ -351,7 +359,8 @@ app.get('/api/reportes/vendedores', async (req, res) => {
 });
 
 // ============================================================================
-// ENDPOINT 7 (GET CSV): Exportar reporte a CSV (JOIN de 3 tablas + GROUP BY + HAVING)
+// ENDPOINT 7 (GET Reporte CSV) | BLOQUE 2: Exporta el mismo reporte analítico
+// de 3 tablas a un archivo CSV (UTF-8 con BOM) listo para abrir en Excel
 // ============================================================================
 app.get('/api/reportes/vendedores/csv', async (req, res) => {
     try {
@@ -390,7 +399,7 @@ app.get('/api/reportes/vendedores/csv', async (req, res) => {
 
         res.setHeader('Content-Type', 'text/csv; charset=utf-8');
         res.setHeader('Content-Disposition', 'attachment; filename="reporte_vendedores.csv"');
-        res.send('\uFEFF' + csv);
+        res.send('\uFEFF' + csv); // \uFEFF asegura que Excel reconozca tildes y columnas
 
     } catch (error) {
         console.error(error);
@@ -398,6 +407,7 @@ app.get('/api/reportes/vendedores/csv', async (req, res) => {
     }
 });
 
+// Levanta el servidor en el puerto 3000
 app.listen(3000, () => {
     console.log('API ejecutandose en http://localhost:3000/docs');
 });
