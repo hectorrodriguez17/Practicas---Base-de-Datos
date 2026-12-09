@@ -200,6 +200,22 @@ UPDATE solicitud
 SET estado = 'completada'
 WHERE solicitud_id = 5;
 
+INSERT INTO solicitud_seguro (solicitud_id, seguro_id, subtotal)
+VALUES
+(1, 1, 75.00),
+(2, 2, 48.00),
+(3, 1, 50.00),
+(4, 3, 16.00),
+(5, 5, 80.00);
+
+INSERT INTO registro (registro_id, solicitud_id, vendedor_dni, fecha_entrega, fecha_devolucion, kilometraje_inicial, kilometraje_final, observaciones)
+VALUES
+(1, 1, '87654321', '2025-03-07', '2025-03-10', 15000, 15320, 'Entrega y devolucion sin novedades'),
+(2, 2, '76543218', '2025-04-06', '2025-04-10', 28000, 28410, 'Tanque lleno al devolver'),
+(3, 3, '65432187', '2025-05-07', '2025-05-10', 9500, 9780, 'Rayon leve en parachoques trasero'),
+(4, 4, '43218765', '2025-06-08', NULL, 19200, NULL, 'Vehiculo actualmente en alquiler'),
+(5, 5, '43218765', '2025-07-09', '2025-07-11', 5000, 5450, 'Vehiculo devuelto limpio');
+
 INSERT INTO pago (pago_id, solicitud_id, monto, metodo_pago, estado, fecha_pago)
 VALUES
 (1, 1, 350.00, 'tarjeta', 'confirmado', '2025-03-05'),
