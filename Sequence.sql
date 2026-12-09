@@ -7,7 +7,7 @@ START WITH 6
 INCREMENT BY 1;
 
 CREATE SEQUENCE pago_seq
-  START WITH 1
+  START WITH 6
   INCREMENT BY 1;
   
 INSERT INTO vendedor(bono, nombre)
